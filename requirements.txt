@@ -1,0 +1,6 @@
+pillow>=9.2.0
+pyyaml>=6.0
+tqdm>=4.65.0
+torch>=2.0.0
+torchvision>=0.15.0
+waymo-open-dataset-tf-2-11-0==1.6.1

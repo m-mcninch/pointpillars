@@ -1,0 +1,182 @@
+# Defines the roi: detection is 2d in XY, but Z values can still be used to filter point cloud and are features captured in the pseudoimage
+model:
+  grid:
+    x_min: 0
+    x_max: 40.96
+    y_min: -15.36
+    y_max: 15.36
+    z_min: null
+    z_max: null
+    pillar_size: 0.16
+  points:
+    max_points_pillar: 32
+    max_pillars: 24000
+    # Point cloud
+    max_points_sample: null
+    subsample_block_size: 16
+  features:
+    n_input_features: 10
+    n_pillar_features: 64
+    intensity: true
+    elongation: true
+  detection:
+    classes: [ 'pedestrian','cyclist','vehicle' ]
+  strides: [ 2,2,2 ]
+
+  normalization:
+    # These values are based on an analysis of the dataset: 0.78 intensity captures about 99% of data.
+    intensity: 0.78
+    # For elongation, 1.43 is the max value and outliers appear to not be an issue.
+    elongation: 1.43
+
+# These are the 2D anchors with 0 and 90 degree rotation (radians). The vehicle class has four sizes to
+# account for the wide range within the class. This was found using a GMM for the bounding box sizes across
+# a subset of the dataset.
+anchors:
+  - class: vehicle
+    size: [ 2.89, 1.35 ]
+    rotation: 0.0
+  - class: vehicle
+    size: [ 2.89, 1.35 ]
+    rotation: 1.5708
+  - class: vehicle
+    size: [ 4.59, 2.07 ]
+    rotation: 0.0
+  - class: vehicle
+    size: [ 4.59, 2.07 ]
+    rotation: 1.5708
+  - class: vehicle
+    size: [ 5.71, 2.40 ]
+    rotation: 0.0
+  - class: vehicle
+    size: [ 5.71, 2.40 ]
+    rotation: 1.5708
+  - class: vehicle
+    size: [ 10.51, 3.11 ]
+    rotation: 0.0
+  - class: vehicle
+    size: [ 10.51, 3.11 ]
+    rotation: 1.5708
+  - class: pedestrian
+    size: [ 0.91, 0.86 ]
+    rotation: 0.0
+  - class: pedestrian
+    size: [ 0.91, 0.86 ]
+    rotation: 1.5708
+  - class: cyclist
+    size: [ 1.76, 1.60 ]
+    rotation: 0.0
+  - class: cyclist
+    size: [ 1.76, 1.60 ]
+    rotation: 1.5708
+
+anchor_thresholds:
+  pedestrian:
+    negative: 0.30
+    positive: 0.45
+  cyclist:
+    negative: 0.35
+    positive: 0.5
+  vehicle:
+    negative: 0.35
+    positive: 0.5
+
+loss:
+  weights:
+    cls_loss: 1.0
+    reg_loss: 2.0
+
+  regression_component_weights:
+    dx: 1.0
+    dy: 1.0
+    dsize_x: 1.0
+    dsize_y: 1.0
+    dheading: 0.2
+  focal_values:
+    class_alphas: [ 0.25, 0.25, 0.25 ]
+    alpha_neg: 0.25
+    gamma: 1.5
+  l1:
+    beta: 0.2
+
+training_settings:
+  batch_size: 12
+  epochs: 60
+  samples_per_epoch: null
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 2
+  apply_lidar_augmentation: true
+  shuffle: true
+  num_workers: 6
+  max_norm: 35.0
+
+# Assumed structure is dataset_dir/split(training/validation)/data
+paths:
+  dataset_dir: "/path/to/pickle/data"
+  training_output_dir: "checkpoints"
+
+splits:
+  training: "training"
+  validation: "validation"
+
+# Augmentation is only applied if apply_augmention=true in training_settings. Rotation angles are in radians. Translation distances are in meters.
+lidar_augmentation_options:
+  apply_y_flip: true
+  y_flip_prob: 0.5
+  apply_rotation: true
+  rotation_prob: 0.5
+  min_rotation_angle: -0.1
+  max_rotation_angle: 0.1
+  apply_scaling: true
+  scaling_prob: 0.5
+  min_scale: 0.8
+  max_scale: 1.2
+  apply_translation: true
+  translation_prob: 0.5
+  min_translation_x: 0.05
+  max_translation_x: 0.5
+  min_translation_y: 0.05
+  max_translation_y: 0.5
+  apply_noise: true
+  noise_prob: 0.5
+  point_deviation: 0.02
+  intensity_deviation: 0.02
+  elongation_deviation: 0.02
+  apply_shuffle: true
+  shuffle_prob: 1.0
+
+# Sensor data needed to training pointpillars model, both are already in vehicle frame.
+# Camera ids isn't required for pointpillars, but will be needed as part of the broader
+# pointpainting method.
+dataset:
+  datatypes: [ "lidar","lidar_box" ]
+  laser_ids: [ 1 ]
+  camera_ids: [ 1,2,3 ]
+  include_lidar_second_return: true
+
+# AdamW settings.
+optimizer:
+  lr: 0.0005
+  beta_one: 0.9
+  beta_two: 0.999
+  eps: 1.0E-8
+  weight_decay: 0.001
+
+# Settings for OneCycleLR
+scheduler:
+  max_lr: 0.001
+  pct_start: 0.4
+  anneal_strategy: "cos"
+  cycle_momentum: true
+  base_momentum: 0.85
+  max_momentum: 0.95
+  div_factor: 30.0
+  final_div_factor: 300
+  three_phase: false
+
+inference:
+  conf: [0.6,0.6,0.6]
+  nms: [0.5,0.5,0.5]
+
+      
